@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>محول عملة — جنيه ↔ دولار</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --accent:#334155;
+      --muted:#64748b;
+      --glass: rgba(255,255,255,0.6);
+      font-family: "Segoe UI", Tahoma, Arial, "Noto Naskh Arabic", sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);
+      padding:24px;
+      color:var(--accent);
+    }
+    .card{
+      width:100%;
+      max-width:760px;
+      background:var(--card);
+      border-radius:12px;
+      box-shadow:0 8px 30px rgba(16,24,40,0.08);
+      padding:22px;
+      gap:16px;
+      display:flex;
+      flex-direction:column;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 300px;
+      gap:16px;
+    }
+    @media(max-width:800px){ .grid{ grid-template-columns:1fr; } }
+
+    /* converter box */
+    .box{
+      background:linear-gradient(180deg, rgba(249,250,252,0.6), var(--glass));
+      padding:16px;
+      border-radius:10px;
+      border:1px solid rgba(15,23,42,0.03);
+    }
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    .row{display:flex;gap:8px;align-items:center}
+    input[type="number"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #e6e9ef;
+      font-size:16px;
+      outline:none;
+    }
+    select{
+      padding:10px 12px;border-radius:8px;border:1px solid #e6e9ef;background:white;font-size:14px;
+    }
+    button{
+      padding:10px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:600;
+    }
+    .btn-primary{ background:#0ea5a3;color:white; }
+    .btn-ghost{ background:transparent;border:1px solid #d1d5db;color:var(--accent); }
+
+    .result{
+      margin-top:14px;
+      padding:12px;border-radius:8px;background:linear-gradient(180deg,#ffffff,#fbfdff);
+      border:1px solid #eef2ff;
+      font-size:18px;
+    }
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:12px;color:var(--muted)}
+    .footer{
+      display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;
+      flex-wrap:wrap;
+    }
+    .rate-info{font-size:13px;color:var(--muted)}
+    .note{font-size:12px;color:#9aa4b2}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <header>
+      <div>
+        <h1>محول عملة — جنيه مصري (EGP) ↔ دولار أمريكي (USD)</h1>
+        <p class="lead">اكتب قيمة وباختيار العملة سيعطيك المعادل بسرعة. يوجد زر للحصول على سعر الصرف الحي.</p>
+      </div>
+ 
+    </header>
+
+    <div class="grid">
+      <!-- left: converter -->
+      <div class="box" aria-labelledby="converter">
+        <div id="converter">
+          <label for="amount">أدخل المبلغ</label>
+          <div class="row" style="margin-bottom:10px">
+            <input id="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 100" value="100" />
+            <select id="currency" aria-label="اختر العملة">
+              <option value="USD">USD — دولار</option>
+              <option value="EGP">EGP — جنيه</option>
+            </select>
+            <button id="convertBtn" class="btn-primary">حسِب</button>
+          </div>
+
+          <div class="result" id="result" aria-live="polite">
+            <div class="muted">النتيجة ستظهر هنا بعد الضغط على "حسِب" أو أثناء الكتابة.</div>
+          </div>
+
+          <div class="footer" style="margin-top:12px">
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="fetchLive" class="btn-ghost">جلب سعر الصرف الحي</button>
+              <button id="useManual" class="btn-ghost">استخدام سعر يدوي</button>
+            </div>
+            <div class="rate-info" id="rateInfo">سعر حالي: (قاعدة افتراضية)</div>
+          </div>
+
+          <div style="margin-top:8px" class="note">
+            ملاحظة: إذا ضغطت "جلب سعر الصرف الحي" سيحاول الموقع الوصول لواجهة عامة (تطلب إنترنت). إذا فشل سيستخدم السعر اليدوي (قابل للتعديل داخل الكود).
+          </div>
+        </div>
+      </div>
+
+      <!-- right: controls / info -->
+      <div class="box" aria-labelledby="settings">
+        <h3 id="settings" style="margin:0 0 8px 0">إعدادات وسعر الصرف</h3>
+
+        <label for="manualRate">سعر 1 USD = ? EGP (سعر يدوي افتراضي)</label>
+        <div class="row" style="margin-bottom:10px">
+          <input id="manualRate" type="number" inputmode="decimal" step="any" min="0" value="30" />
+          <div class="muted" style="font-size:13px;padding-left:8px">مثال: 30</div>
+        </div>
+
+        <div class="muted" style="margin-bottom:8px">خيارات:</div>
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <button id="toggleAuto" class="btn-ghost">تفعيل التحويل الآلي أثناء الكتابة: <span id="autoState">متوقف</span></button>
+        </div>
+
+        <div style="margin-top:8px">
+          <div class="small"><strong>توضيح التقنية:</strong></div>
+          <ul class="small muted" style="padding-left:18px;margin:6px 0">
+            <li>عند وجود سعر حي، يستخدم 1 USD → (rate) EGP.</li>
+            <li>التحويل يتم دائماً بدقة عشرية وينتج رقمين بعد الفاصلة افتراضياً.</li>
+            <li>يمكنك تعديل السعر اليدوي في الحقل أعلى إذا أردت عدم استخدام الإنترنت.</li>
+          </ul>
+        </div>
+
+        <div style="margin-top:10px" class="small muted">ملاحظة تقنية للمطور: جلب السعر الحي يتم من خدمة عامة (مثال: exchangerate.host) — يعمل عند اتصالك بالإنترنت.</div>
+      </div>
+    </div>
+
+    <footer style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="small muted">تم الإنشاء بواسطة محمد نبيل.</div>
+  
+    </footer>
+  </div>
+
+  <script>
+    (function(){
+      // عناصر
+      const amountEl = document.getElementById('amount');
+      const currencyEl = document.getElementById('currency');
+      const convertBtn = document.getElementById('convertBtn');
+      const resultEl = document.getElementById('result');
+      const manualRateEl = document.getElementById('manualRate');
+      const fetchLiveBtn = document.getElementById('fetchLive');
+      const rateInfoEl = document.getElementById('rateInfo');
+      const toggleAutoBtn = document.getElementById('toggleAuto');
+      const autoStateEl = document.getElementById('autoState');
+      const useManualBtn = document.getElementById('useManual');
+
+      // حالة
+      let liveRate = null; // قيمة 1 USD -> X EGP عند جلب حي
+      let useAuto = false;
+
+      // تنسيق الأرقام
+      function formatNumber(n){
+        if (Number.isFinite(n)){
+          return Number(n).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+        }
+        return n;
+      }
+
+      // عرض الحالة الحالية لسعر الصرف
+      function showRateInfo(){
+        const manual = Number(manualRateEl.value) || 0;
+        if (liveRate){
+          rateInfoEl.textContent = `سعر حالي (محدَّث من النت): 1 USD = ${formatNumber(liveRate)} EGP`;
+        } else {
+          rateInfoEl.textContent = `سعر يدوي قيد الاستخدام: 1 USD = ${formatNumber(manual)} EGP (يمكن تحديثه في الحقل)`;
+        }
+      }
+
+      // دالة حساب التحويل
+      function convert(){
+        const raw = Number(amountEl.value);
+        if (!Number.isFinite(raw) || raw < 0){
+          resultEl.innerHTML = `<div class="muted">أدخل قيمة رقمية صحيحة أكبر أو تساوي صفر.</div>`;
+          return;
+        }
+        const cur = currencyEl.value; // 'USD' أو 'EGP'
+        const rate = liveRate || (Number(manualRateEl.value) || 0);
+
+        if (!rate || rate <= 0){
+          resultEl.innerHTML = `<div class="muted">سعر الصرف غير صالح — حدّث السعر اليدوي أو جلب السعر الحي.</div>`;
+          return;
+        }
+
+        let outVal, outCurrency, info;
+        if (cur === 'USD'){
+          // تحويل من دولار إلى جنيه
+          outVal = raw * rate;
+          outCurrency = 'EGP';
+          info = `${formatNumber(raw)} USD ≈ ${formatNumber(outVal)} EGP`;
+        } else {
+          // تحويل من جنيه إلى دولار
+          outVal = raw / rate;
+          outCurrency = 'USD';
+          info = `${formatNumber(raw)} EGP ≈ ${formatNumber(outVal)} USD`;
+        }
+
+        resultEl.innerHTML = `
+          <div style="font-size:15px;color:#0f172a;font-weight:700">${info}</div>
+          <div class="muted" style="margin-top:6px">استخدم ${liveRate ? 'سعر الصرف الحي' : 'السعر اليدوي'} (${formatNumber(rate)})</div>
+        `;
+      }
+
+      // fetch live rate from exchangerate.host (free public API) — لا مفتاح مطلوب
+      async function fetchLiveRate(){
+        const url = 'https://api.exchangerate.host/convert?from=USD&to=EGP';
+        fetchLiveBtn.textContent = 'جاري الجلب...';
+        fetchLiveBtn.disabled = true;
+        try{
+          const res = await fetch(url, {cache: 'no-store'});
+          if (!res.ok) throw new Error('fetch failed');
+          const data = await res.json();
+          // بعض واجهات تقدم .result أو .info.rate — هذا المثال يعتمد على result أو info
+          // نبحث في أكثر من مكان احتياطيا:
+          let rate = null;
+          if (typeof data.result === 'number') rate = data.result;
+          else if (data.info && typeof data.info.rate === 'number') rate = data.info.rate;
+          else if (data.rates && typeof data.rates.EGP === 'number') rate = data.rates.EGP;
+          if (!rate) throw new Error('invalid response structure');
+
+          liveRate = rate;
+          showRateInfo();
+          convert();
+        }catch(err){
+          console.error('live rate error', err);
+          alert('فشل جلب السعر الحي — سيتم استخدام السعر اليدوي (أو تأكد من اتصال الإنترنت).');
+          liveRate = null;
+          showRateInfo();
+        }finally{
+          fetchLiveBtn.disabled = false;
+          fetchLiveBtn.textContent = 'جلب سعر الصرف الحي';
+        }
+      }
+
+      // أحداث
+      convertBtn.addEventListener('click', convert);
+      fetchLiveBtn.addEventListener('click', fetchLiveRate);
+      useManualBtn.addEventListener('click', () => {
+        liveRate = null;
+        showRateInfo();
+        convert();
+      });
+
+      toggleAutoBtn.addEventListener('click', () => {
+        useAuto = !useAuto;
+        autoStateEl.textContent = useAuto ? 'شغّال' : 'متوقف';
+        toggleAutoBtn.textContent = `تفعيل التحويل الآلي أثناء الكتابة: ${useAuto ? 'شغّال' : 'متوقف'}`;
+      });
+
+      // تحويل تلقائي أثناء الكتابة (اختياري)
+      amountEl.addEventListener('input', () => {
+        if (useAuto) convert();
+      });
+      currencyEl.addEventListener('change', () => {
+        if (useAuto) convert();
+      });
+      manualRateEl.addEventListener('change', () => {
+        // لو المستخدم عدّل السعر اليدوي، حدّث العرض
+        if (!liveRate) showRateInfo();
+      });
+
+      // إعداد افتراضي
+      showRateInfo();
+      // عرض مبدئي
+      convert();
+    })();
+  </script>
+</body>
+</html>
